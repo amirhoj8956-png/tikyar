@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, shell, Menu } = require('electron');
+const { app, BrowserWindow, Notification, globalShortcut, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 
 let mainWindow = null;
@@ -10,10 +10,11 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: 'تیک‌یار | TikYar',
-    backgroundColor: '#0f172a',
+    backgroundColor: '#2f3e6e',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -22,7 +23,6 @@ function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
-
   mainWindow.loadFile(path.join(__dirname, 'app', 'index.html'));
 
   mainWindow.once('ready-to-show', () => {
@@ -31,7 +31,6 @@ function createWindow() {
     }
   });
 
-  // Open external links safely in the user's default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) {
       shell.openExternal(url);
@@ -40,8 +39,7 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const appOrigin = 'file://';
-    if (!url.startsWith(appOrigin) && (url.startsWith('https://') || url.startsWith('http://'))) {
+    if (!url.startsWith('file://') && (url.startsWith('https://') || url.startsWith('http://'))) {
       event.preventDefault();
       shell.openExternal(url);
     }
@@ -52,7 +50,7 @@ function createWindow() {
   });
 }
 
-function showAndFocusWindow() {
+function showAndFocus() {
   if (!mainWindow) {
     createWindow();
     return;
@@ -64,25 +62,36 @@ function showAndFocusWindow() {
   mainWindow.focus();
 }
 
+ipcMain.handle('show-notification', (_event, payload) => {
+  try {
+    if (Notification.isSupported()) {
+      const n = new Notification({
+        title: (payload && payload.title) ? String(payload.title) : 'تیک‌یار',
+        body: (payload && payload.body) ? String(payload.body) : ''
+      });
+      n.on('click', showAndFocus);
+      n.show();
+      return { ok: true };
+    }
+  } catch (err) {
+    return { ok: false };
+  }
+  return { ok: false };
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    showAndFocusWindow();
-  });
+  app.on('second-instance', showAndFocus);
 
   app.whenReady().then(() => {
     createWindow();
-
     try {
-      globalShortcut.register('CommandOrControl+Alt+Space', () => {
-        showAndFocusWindow();
-      });
+      globalShortcut.register('CommandOrControl+Alt+Space', showAndFocus);
     } catch (err) {
-      // Ignore shortcut registration failures if already bound by OS
+      // Ignore if already bound by the operating system
     }
-
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         createWindow();

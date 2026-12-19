@@ -1,12 +1,12 @@
 {
   "name": "tikyar",
-  "version": "1.0.0",
-  "description": "TikYar (تیک‌یار) - Smart Persian Productivity & Task Manager Desktop App",
+  "version": "2.0.0",
+  "description": "TikYar v2.0 (تیک‌یار) - Crisp Persian Productivity & Task Manager",
   "author": "TikYar",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win --x64"
+    "dist:win": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "electron": "33.4.11",
@@ -20,6 +20,7 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "app/**/*",
       "package.json"
     ],
